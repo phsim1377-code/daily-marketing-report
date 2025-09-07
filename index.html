@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>每日市场记录</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0fa4f5">
+  <script src="libs/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { text-align: center; }
+    .form, .meta { margin-bottom: 15px; }
+    input, textarea { margin: 5px; padding: 5px; }
+    button { padding: 6px 12px; margin: 5px; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin-top: 15px; }
+    th, td { border: 1px solid #ddd; padding: 6px; text-align: center; }
+    th { background-color: #f2f2f2; }
+    .checkboxes label { margin-right: 12px; }
+  </style>
+</head>
+<body>
+  <h1>每日市场记录</h1>
+  <div class="meta">
+    <label>Location 州/地区: <input type="text" id="location"></label>
+    <label>业务员: <input type="text" id="salesman"></label>
+  </div>
+  <div class="form">
+    <label>日期: <input type="date" id="date"></label>
+    <label>中心名称: <input type="text" id="center"></label>
+    <label>负责人: <input type="text" id="person"></label>
+    <label>电话: <input type="text" id="phone"></label>
+    <br>
+    <label>地址: <input type="text" id="address" style="width: 400px;"></label>
+    <br>
+    <div class="checkboxes">
+      <label><input type="checkbox" id="xingfu"> 幸福</label>
+      <label><input type="checkbox" id="caisu"> 才数</label>
+      <label><input type="checkbox" id="gantong"> 感统</label>
+      <label><input type="checkbox" id="shapan"> 沙盘</label>
+      <label><input type="checkbox" id="jixie"> 机械</label>
+      <label><input type="checkbox" id="kexue"> 科学</label>
+      <label><input type="checkbox" id="mofang"> 魔方</label>
+      <label><input type="checkbox" id="diebei"> 叠杯</label>
+      <label><input type="checkbox" id="koucai"> 口才</label>
+      <label><input type="checkbox" id="qita"> 其他</label>
+    </div>
+    <br>
+    <label>备注: <input type="text" id="remark" style="width: 300px;"></label>
+    <button onclick="addRecord()">添加记录</button>
+  </div>
+  <div>
+    <input type="text" id="search" placeholder="搜索中心/负责人/电话" onkeyup="renderTable()">
+    <button onclick="exportXLSX()">导出Excel (.xlsx)</button>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>No</th><th>日期</th><th>中心</th><th>负责人</th><th>电话</th><th>地址</th>
+        <th>幸福</th><th>才数</th><th>感统</th><th>沙盘</th><th>机械</th><th>科学</th><th>魔方</th>
+        <th>叠杯</th><th>口才</th><th>其他</th><th>备注</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody id="recordTable"></tbody>
+  </table>
+  <script>
+    let records = JSON.parse(localStorage.getItem("records")) || [];
+    function saveData() { localStorage.setItem("records", JSON.stringify(records)); }
+    function addRecord() {
+      let date = document.getElementById("date").value || new Date().toISOString().split("T")[0];
+      let center = document.getElementById("center").value.trim();
+      let person = document.getElementById("person").value.trim();
+      let phone = document.getElementById("phone").value.trim();
+      let address = document.getElementById("address").value.trim();
+      let remark = document.getElementById("remark").value.trim();
+      if (!center || !person || !phone) { alert("请填写完整的中心、负责人和电话！"); return; }
+      let record = {
+        date, center, person, phone, address,
+        xingfu: document.getElementById("xingfu").checked ? "√" : "",
+        caisu: document.getElementById("caisu").checked ? "√" : "",
+        gantong: document.getElementById("gantong").checked ? "√" : "",
+        shapan: document.getElementById("shapan").checked ? "√" : "",
+        jixie: document.getElementById("jixie").checked ? "√" : "",
+        kexue: document.getElementById("kexue").checked ? "√" : "",
+        mofang: document.getElementById("mofang").checked ? "√" : "",
+        diebei: document.getElementById("diebei").checked ? "√" : "",
+        koucai: document.getElementById("koucai").checked ? "√" : "",
+        qita: document.getElementById("qita").checked ? "√" : "",
+        remark
+      };
+      records.push(record); saveData(); renderTable();
+    }
+    function deleteRecord(index) {
+      if (confirm("确定要删除这条记录吗？")) { records.splice(index, 1); saveData(); renderTable(); }
+    }
+    function renderTable() {
+      let tbody = document.getElementById("recordTable"); tbody.innerHTML = "";
+      let keyword = document.getElementById("search").value.toLowerCase();
+      records.forEach((r, index) => {
+        if (r.center.toLowerCase().includes(keyword) ||
+            r.person.toLowerCase().includes(keyword) ||
+            r.phone.toLowerCase().includes(keyword)) {
+          let row = `<tr>
+            <td>${index + 1}</td><td>${r.date}</td><td>${r.center}</td><td>${r.person}</td>
+            <td>${r.phone}</td><td>${r.address}</td><td>${r.xingfu}</td><td>${r.caisu}</td>
+            <td>${r.gantong}</td><td>${r.shapan}</td><td>${r.jixie}</td><td>${r.kexue}</td>
+            <td>${r.mofang}</td><td>${r.diebei}</td><td>${r.koucai}</td><td>${r.qita}</td>
+            <td>${r.remark}</td><td><button onclick="deleteRecord(${index})">删除</button></td>
+          </tr>`;
+          tbody.innerHTML += row;
+        }
+      });
+    }
+    function exportXLSX() {
+      let location = document.getElementById("location").value || "";
+      let salesman = document.getElementById("salesman").value || "";
+      let ws_data = [];
+      ws_data.push(["Daily Marketing Record 每日市场记录", location]);
+      ws_data.push(["业务员:", salesman]);
+      ws_data.push(["No","日期","中心","负责人","电话","地址","幸福","才数","感统","沙盘","机械","科学","魔方","叠杯","口才","其他","备注"]);
+      records.forEach((r, i) => {
+        ws_data.push([i + 1, r.date, r.center, r.person, r.phone, r.address,
+          r.xingfu, r.caisu, r.gantong, r.shapan, r.jixie, r.kexue, r.mofang,
+          r.diebei, r.koucai, r.qita, r.remark]);
+      });
+      let wb = XLSX.utils.book_new();
+      let ws = XLSX.utils.aoa_to_sheet(ws_data);
+      XLSX.utils.book_append_sheet(wb, ws, "MKT1");
+      XLSX.writeFile(wb, "每日市场记录.xlsx");
+    }
+    renderTable();
+    if ("serviceWorker" in navigator) { navigator.serviceWorker.register("./sw.js"); }
+  </script>
+</body>
+</html>
